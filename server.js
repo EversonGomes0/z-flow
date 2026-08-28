@@ -42,6 +42,9 @@ function fetchJson(targetUrl, timeoutMs = 10000) {
     const timeoutId = setTimeout(() => {
       request.destroy(new Error('Tempo limite excedido na API externa.'));
     }, timeoutMs);
+    request.setTimeout(timeoutMs, () => {
+      request.destroy(new Error('Tempo limite excedido na API externa.'));
+    });
     request.on('close', () => clearTimeout(timeoutId));
     request.on('error', reject);
   });
@@ -184,6 +187,9 @@ async function handleRequest(req, res) {
 
       try {
         const rawWeather = await fetchJson(openMeteoUrl);
+        if (!rawWeather?.current || typeof rawWeather.current !== 'object') {
+          throw new Error('API externa não retornou o bloco current.');
+        }
         weatherData = {
           temperature: rawWeather.current.temperature_2m,
           precipitation: rawWeather.current.precipitation,
@@ -193,17 +199,15 @@ async function handleRequest(req, res) {
           humidity: rawWeather.current.relative_humidity_2m,
           source: 'Open-Meteo REST API (Live Barcarena)',
         };
-      } catch (err) {
-        // Fallback robusto caso sem internet
-        weatherData = {
-          temperature: 29.4,
-          precipitation: 0.0,
-          rain: 0.0,
-          windSpeed: 14.2,
-          visibility: 10000,
-          humidity: 78,
-          source: 'Z-Flow Weather Engine (Offline Fallback)',
-        };
+      } catch (error) {
+        res.writeHead(503, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          success: false,
+          status: 'DATA_UNAVAILABLE',
+          message: 'Dados meteorológicos indisponíveis no momento.',
+          detail: error.message,
+        }));
+        return;
       }
 
       const tideData = calculateHarmonicTide(new Date());
