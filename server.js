@@ -22,21 +22,28 @@ const LIVE_PRESSURE_INPUT = { queuedVehicles: 156, yardCapacity: 200 };
 /**
  * Função utilitária para fazer requisições HTTP/HTTPS assíncronas
  */
-function fetchJson(targetUrl) {
+function fetchJson(targetUrl, timeoutMs = 10000) {
   return new Promise((resolve, reject) => {
-    https
-      .get(targetUrl, (res) => {
-        let data = '';
-        res.on('data', (chunk) => (data += chunk));
-        res.on('end', () => {
-          try {
-            resolve(JSON.parse(data));
-          } catch (e) {
-            reject(e);
-          }
-        });
-      })
-      .on('error', reject);
+    const request = https.get(targetUrl, (res) => {
+      let data = '';
+      res.on('data', (chunk) => (data += chunk));
+      res.on('end', () => {
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          reject(new Error(`API externa respondeu HTTP ${res.statusCode}.`));
+          return;
+        }
+        try {
+          resolve(JSON.parse(data));
+        } catch (e) {
+          reject(new Error('API externa retornou JSON inválido.'));
+        }
+      });
+    });
+    const timeoutId = setTimeout(() => {
+      request.destroy(new Error('Tempo limite excedido na API externa.'));
+    }, timeoutMs);
+    request.on('close', () => clearTimeout(timeoutId));
+    request.on('error', reject);
   });
 }
 
@@ -154,7 +161,7 @@ function evaluatePredictiveRules(weather, tide, operationalState = {}) {
 }
 
 // Criação do Servidor HTTP
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   // CORS Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -242,7 +249,9 @@ const server = http.createServer(async (req, res) => {
       endpoints: ['GET /api/weather-hydro', 'GET /api/pressure-index'],
     })
   );
-});
+}
+
+const server = http.createServer(handleRequest);
 
 if (require.main === module) {
   server.listen(PORT, () => {
@@ -251,6 +260,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  handleRequest,
   calculateHarmonicTide,
   evaluatePredictiveRules,
   calculatePressureIndex,
