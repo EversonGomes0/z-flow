@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Z-Flow · Torre de Controle Intermodal · ZPE Barcarena</title>
+<link rel="icon" type="image/svg+xml" href="site_logo.svg" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="road-routing-service.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="h-screen w-full overflow-hidden bg-slate-950 font-sans antialiased">
+
+  <div class="flex h-screen w-full overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-800/80 bg-slate-950/60 px-4 py-6">
+      <div class="zflow-brand flex items-center gap-3 px-2 pb-8">
+        <div class="zflow-brand-mark" aria-hidden="true"><img src="logo_titulo.jpg" alt="" /></div>
+        <div class="zflow-brand-copy leading-tight">
+          <p class="zflow-brand-name">FLOW</p>
+          <p class="zflow-brand-context">Torre Barcarena</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 space-y-1">
+        <button data-section="overview" class="nav-item active group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 transition-colors">
+          <i data-lucide="layout-dashboard" class="nav-icon h-4.5 w-4.5 text-slate-500"></i>
+          <span class="font-medium">Visão Geral</span>
+          <i data-lucide="chevron-right" class="nav-chevron ml-auto h-4 w-4 text-emerald-400/70" style="display:none"></i>
+        </button>
+        <button data-section="patios" class="nav-item group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors">
+          <i data-lucide="warehouse" class="nav-icon h-4.5 w-4.5 text-slate-500 group-hover:text-slate-300"></i>
+          <span class="font-medium">Pátios de Triagem</span>
+          <i data-lucide="chevron-right" class="nav-chevron ml-auto h-4 w-4 text-emerald-400/70" style="display:none"></i>
+        </button>
+        <button data-section="terminais" class="nav-item group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors">
+          <i data-lucide="container" class="nav-icon h-4.5 w-4.5 text-slate-500 group-hover:text-slate-300"></i>
+          <span class="font-medium">Terminais ZPE</span>
+          <i data-lucide="chevron-right" class="nav-chevron ml-auto h-4 w-4 text-emerald-400/70" style="display:none"></i>
+        </button>
+        <button data-section="aduaneira" class="nav-item group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors">
+          <i data-lucide="shield-check" class="nav-icon h-4.5 w-4.5 text-slate-500 group-hover:text-slate-300"></i>
+          <span class="font-medium">Liberação Aduaneira</span>
+          <i data-lucide="chevron-right" class="nav-chevron ml-auto h-4 w-4 text-emerald-400/70" style="display:none"></i>
+        </button>
+        <button data-section="esg" class="nav-item group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors">
+          <i data-lucide="leaf" class="nav-icon h-4.5 w-4.5 text-slate-500 group-hover:text-slate-300"></i>
+          <span class="font-medium">Alertas ESG</span>
+          <i data-lucide="chevron-right" class="nav-chevron ml-auto h-4 w-4 text-emerald-400/70" style="display:none"></i>
+        </button>
+      </nav>
+
+      <div class="mt-auto rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+        <div class="flex items-center gap-2 text-emerald-400">
+          <i data-lucide="signal" class="h-3.5 w-3.5"></i>
+          <span class="text-[11px] font-semibold uppercase tracking-wider">Sistema Online</span>
+        </div>
+        <p class="mt-1 text-[11px] text-slate-500">Última sincronização há 4s</p>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="flex min-w-0 flex-1 flex-col">
+
+      <!-- TOP BAR -->
+      <header class="flex items-center gap-4 border-b border-slate-800/80 bg-slate-950/40 px-4 py-3 lg:px-6">
+        <div class="zflow-mobile-brand flex shrink-0 items-center gap-2 lg:hidden">
+          <div class="zflow-brand-mark" aria-hidden="true"><img src="logo_titulo.jpg" alt="" /></div>
+          <div class="leading-tight">
+            <p class="zflow-brand-name">FLOW</p>
+            <p class="zflow-brand-signature">Logística contínua</p>
+          </div>
+        </div>
+        <div class="relative hidden max-w-xs flex-1 md:block">
+          <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i>
+          <input type="text" placeholder="Buscar placa, contêiner, navio..."
+            class="w-full rounded-lg border border-slate-800 bg-slate-900/80 py-2 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none focus:border-emerald-400/50 focus:ring-1 focus:ring-emerald-400/30" />
+        </div>
+
+        <div class="flex flex-1 justify-center md:flex-none">
+          <div class="flex rounded-lg border border-slate-800 bg-slate-900/60 p-1">
+            <button id="btn-torre"
+              class="rounded-md px-3 py-1.5 text-xs font-semibold sm:px-4 sm:text-sm bg-emerald-400 text-slate-950 shadow shadow-emerald-500/30 transition-colors">
+              Visão da Torre
+            </button>
+            <button id="btn-motorista"
+              class="rounded-md px-3 py-1.5 text-xs font-semibold sm:px-4 sm:text-sm text-slate-400 hover:text-slate-200 transition-colors">
+              Visão do Motorista
+            </button>
+          </div>
+        </div>
+
+        <div class="ml-auto flex items-center gap-4">
+          <div class="flex flex-col items-end leading-tight">
+            <span id="clock-time" class="font-mono text-sm tabular-nums text-slate-100">--:--:--</span>
+            <span id="clock-date" class="text-[10px] uppercase tracking-wider text-slate-500"></span>
+          </div>
+          <button class="relative rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-slate-400 hover:text-slate-200">
+            <i data-lucide="bell" class="h-4.5 w-4.5"></i>
+            <span class="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white ring-2 ring-slate-950">3</span>
+          </button>
+          <div class="flex items-center gap-2 border-l border-slate-800 pl-4">
+            <img src="https://i.pravatar.cc/64?img=13" alt="Operador" class="h-8 w-8 rounded-full ring-2 ring-slate-800" />
+            <div class="hidden leading-tight sm:block">
+              <p class="text-xs font-semibold text-slate-200">R. Almeida</p>
+              <p class="text-[10px] text-slate-500">Operador Sênior</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- mobile section tabs -->
+      <div id="mobile-nav" class="flex gap-1 overflow-x-auto border-b border-slate-800/80 bg-slate-950/40 px-3 py-2 lg:hidden">
+        <button data-section="overview" class="m-nav-item active shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-emerald-300 bg-emerald-400/10 ring-1 ring-inset ring-emerald-400/20">Visão Geral</button>
+        <button data-section="patios" class="m-nav-item shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-slate-400">Pátios</button>
+        <button data-section="terminais" class="m-nav-item shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-slate-400">Terminais</button>
+        <button data-section="aduaneira" class="m-nav-item shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-slate-400">Aduaneira</button>
+        <button data-section="esg" class="m-nav-item shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-slate-400">ESG</button>
+      </div>
+
+      <main class="flex-1 overflow-y-auto">
+
+        <!-- ===================== VISÃO DA TORRE ===================== -->
+        <div id="view-torre">
+          <section id="section-overview" class="tower-section active space-y-4 p-4 lg:p-6">
+
+            <div class="operational-state-panel">
+              <div class="operational-state-heading">
+                <div>
+                  <p class="section-kicker">Estado operacional</p>
+                  <h2>Leitura da operação agora</h2>
+                </div>
+                <span class="state-chip attention"><span class="state-dot"></span>Atenção</span>
+              </div>
+              <div class="operational-state-grid">
+                <div><span>Eventos críticos</span><strong>1</strong></div>
+                <div><span>Pátios em atenção</span><strong>2</strong></div>
+                <div><span>Rodovias críticas</span><strong id="operational-critical-roads">1</strong></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-start justify-between">
+                  <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Caminhões na PA-151/483</p>
+                  <i data-lucide="truck" class="h-4.5 w-4.5 text-blue-400"></i>
+                </div>
+                <p class="mt-2 font-mono text-2xl font-bold tabular-nums text-white">142</p>
+                <p class="mt-1 text-xs text-emerald-400">▲ +5% hoje</p>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-start justify-between">
+                  <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Ocupação Corredor ZPE</p>
+                  <i data-lucide="warehouse" class="h-4.5 w-4.5 text-amber-400"></i>
+                </div>
+                <p class="mt-2 font-mono text-2xl font-bold tabular-nums text-white">85%</p>
+                <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400" style="width:85%"></div>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-start justify-between">
+                  <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Status Hidroviário</p>
+                  <i data-lucide="ship" class="h-4.5 w-4.5 text-blue-400"></i>
+                </div>
+                <p class="mt-2 font-mono text-2xl font-bold tabular-nums text-white">3 / 2</p>
+                <p class="mt-1 text-xs text-slate-500">Navios ativos / Barcaças em rota</p>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-start justify-between">
+                  <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Redução de CO₂</p>
+                  <i data-lucide="leaf" class="h-4.5 w-4.5 text-emerald-400"></i>
+                </div>
+                <p class="mt-2 font-mono text-2xl font-bold tabular-nums text-white">-1.2 ton</p>
+                <p class="mt-1 text-xs text-emerald-400/80">Consolidação intermodal do dia</p>
+              </div>
+            </div>
+
+            <!-- PAINEL METEOROLÓGICO & HIDROVIÁRIO INTEGRADO (PREVISÃO DE GARGALOS) -->
+            <div id="card-hydro-weather-monitor" class="hydro-monitor rounded-xl border border-slate-800 bg-slate-900/70 p-4 lg:p-5 backdrop-blur">
+              <div class="flex flex-col gap-3 border-b border-slate-800/70 pb-3.5 mb-4 md:flex-row md:items-center md:justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400 ring-1 ring-blue-500/40 font-bold">
+                    <i data-lucide="waves" class="h-5 w-5"></i>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h3 class="text-sm font-bold tracking-tight text-white">Monitor hidro-meteorológico</h3>
+                      <span id="weather-api-badge" class="status-filter active flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold">
+                        <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"></span> Open-Meteo & DHN 10140 (Ao Vivo)
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Barcarena · Vila do Conde</p>
+                  </div>
+                </div>
+
+                <span class="status-filter active flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold">
+                  <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"></span> Dados ao vivo
+                </span>
+              </div>
+
+              <!-- Grade de Sensores e Métricas Hidro-Meteorológicas -->
+              <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                
+                <div class="hydro-metric hydro-metric-tide">
+                  <div class="hydro-metric-label"><i data-lucide="waves" class="h-4 w-4"></i><span>Maré</span></div>
+                  <p id="tide-current-height" class="hydro-metric-value">1.62m</p>
+                  <p id="tide-status-badge" class="hydro-metric-status">Vazante</p>
+                  <span id="tide-trend-text" class="sr-only">▼ -0.38m/h</span>
+                  <span id="tide-meter-bar" class="sr-only" style="width: 38%"></span>
+                  <span id="tide-max-draft" class="sr-only">11.3m</span>
+                </div>
+
+                <div class="hydro-metric hydro-metric-road">
+                  <div class="hydro-metric-label"><i data-lucide="route" class="h-4 w-4"></i><span>Rodovia PA-151</span></div>
+                  <p id="road-delay-est" class="hydro-metric-value">+0 min</p>
+                  <p id="road-weather-badge" class="hydro-metric-status">Fluidez</p>
+                  <span id="road-rain-mm" class="sr-only">0.0 mm/h</span>
+                  <span id="road-visibility-text" class="sr-only">Visib: 10km</span>
+                  <span id="road-speed-est" class="sr-only">60 km/h</span>
+                </div>
+
+                <div class="hydro-metric hydro-metric-wind">
+                  <div class="hydro-metric-label"><i data-lucide="wind" class="h-4 w-4"></i><span>Ventos</span></div>
+                  <p id="port-wind-speed" class="hydro-metric-value">14.2 km/h</p>
+                  <p id="port-wind-badge" class="hydro-metric-status">Limite 45 km/h</p>
+                  <span id="port-crane-status" class="sr-only">100% Liberados</span>
+                  <span id="port-productivity-est" class="sr-only">100% Nominal</span>
+                </div>
+
+                <div id="hydro-rule-box" class="hydro-metric hydro-diagnosis">
+                  <div class="hydro-metric-label"><i data-lucide="sparkles" class="h-4 w-4"></i><span>Recomendação Z-Flow</span></div>
+                  <p id="hydro-risk-level" class="hydro-metric-status">CRÍTICO</p>
+                  <p id="hydro-rule-message" class="hydro-diagnosis-message">Aguardar na ADA até a liberação do berço.</p>
+                  <button id="btn-hydro-apply-action" class="hydro-action-button"><i data-lucide="zap" class="h-4 w-4"></i> Aplicar ajuste</button>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 lg:h-[460px] lg:grid-cols-5">
+              <div class="lg:col-span-3">
+                <div class="relative flex h-[420px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-950 lg:h-full">
+                  <div class="flex items-center justify-between border-b border-slate-800/80 px-4 py-3">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="map-pin" class="h-4 w-4 text-blue-400"></i>
+                      <span class="text-sm font-semibold text-slate-200">Monitoramento · Corredor 10km (ADA-Porto)</span>
+                    </div>
+                    <span class="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                      <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"></span>
+                      AO VIVO
+                    </span>
+                  </div>
+
+                  <div class="relative flex-1">
+                    <div id="leaflet-map" class="absolute inset-0 h-full w-full"></div>
+                    <div id="map-route-status" class="map-route-status" role="status" aria-live="polite"></div>
+
+                    <details class="map-legend" open>
+                      <summary>Legenda</summary>
+                      <div class="map-legend-group"><span>Status</span><div class="map-legend-row"><i class="legend-status normal"></i> Normal</div><div class="map-legend-row"><i class="legend-status attention"></i> Atenção</div><div class="map-legend-row"><i class="legend-status critical"></i> Crítico</div></div>
+                      <div class="map-legend-group"><span>Modais</span><div class="map-legend-row">🚛 Rodoviário</div><div class="map-legend-row">⚓ Hidroviário</div><div class="map-legend-row">▣ Pátio / terminal</div></div>
+                    </details>
+
+                    <div class="map-style-toggle">
+                      <button id="style-dark" class="active">Escuro</button>
+                      <button id="style-color">Colorido</button>
+                    </div>
+
+                    <div class="map-layers">
+                      <p class="map-control-title">Camadas</p>
+                      <label><input type="checkbox" id="layer-trucks" checked /> Caminhões</label>
+                      <label><input type="checkbox" id="layer-ships" checked /> Embarcações</label>
+                      <label><input type="checkbox" id="layer-yards" checked /> Pátios / terminais</label>
+                      <label><input type="checkbox" id="layer-routes" checked /> Rotas dos veículos</label>
+                      <label><input type="checkbox" id="layer-roads" checked /> Rodovias</label>
+                      <p class="map-control-title map-status-title">Status</p>
+                      <label><input type="checkbox" class="road-status-filter" data-status="normal" checked /> Normal</label>
+                      <label><input type="checkbox" class="road-status-filter" data-status="attention" checked /> Atenção</label>
+                      <label><input type="checkbox" class="road-status-filter" data-status="critical" checked /> Crítico</label>
+                    </div>
+
+                    <div id="map-detail-panel" class="map-detail-panel">
+                      <button id="map-detail-close" class="absolute right-2 top-2 text-slate-500 hover:text-slate-300">✕</button>
+                      <p id="map-detail-title" class="pr-4 font-mono text-xs font-bold text-slate-100">—</p>
+                      <p id="map-detail-sub" class="mt-1 text-[11px] text-slate-400">—</p>
+                      <div id="map-detail-extra" class="mt-2 space-y-1 text-[11px] text-slate-300"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-2">
+                <div class="flex h-full flex-col gap-4">
+                  <div class="rounded-xl border border-rose-500/40 bg-rose-500/[0.07] p-4">
+                    <div class="flex items-start gap-3">
+                      <div class="rounded-lg bg-rose-500/15 p-1.5">
+                        <i data-lucide="alert-triangle" class="h-4.5 w-4.5 text-rose-400"></i>
+                      </div>
+                      <div class="w-full">
+                        <div class="flex items-center justify-between">
+                          <p class="text-xs font-semibold uppercase tracking-wide text-rose-400">Evento crítico</p>
+                        </div>
+                        <p class="mt-2 text-base font-bold leading-snug text-slate-100">Navio Alpha · atraso de <span class="font-mono text-rose-300">+2h</span></p>
+                        <p class="mt-1 text-xs text-slate-400">43 veículos potencialmente afetados</p>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                          <button id="btn-analisar-impacto-alerta" class="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 ring-1 ring-inset ring-emerald-400/40 hover:bg-emerald-500/30 transition-colors">
+                            <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Analisar Impacto
+                          </button>
+                          <button id="btn-aprovar-retencao-ada" class="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-400 ring-1 ring-inset ring-rose-500/50 hover:bg-rose-500/30 transition-colors">
+                            <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> Aplicar Z-Flow
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex-1 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                    <div class="mb-3 flex items-center justify-between">
+                      <p class="text-sm font-semibold text-slate-200">Fast-Pass Liberado</p>
+                      <span class="text-xs text-slate-500">3 caminhões</span>
+                    </div>
+                    <ul class="space-y-2">
+                      <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <p class="font-mono text-xs font-semibold text-slate-200">QWE-1234</p>
+                            <span class="rounded bg-blue-500/20 px-1.5 py-0.5 text-[8px] font-bold text-blue-400">DAC / ZPE OK</span>
+                          </div>
+                          <p class="truncate text-[11px] text-slate-500">Carlos Silva · Terminal 2 · ZPE</p>
+                        </div>
+                        <span class="flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-1 text-[10px] font-semibold text-emerald-400 ring-1 ring-inset ring-emerald-400/30">
+                          <i data-lucide="check-circle-2" class="h-3 w-3"></i> Liberado
+                        </span>
+                      </li>
+                      <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <p class="font-mono text-xs font-semibold text-slate-200">MTZ-7702</p>
+                            <span class="rounded bg-blue-500/20 px-1.5 py-0.5 text-[8px] font-bold text-blue-400">DAC / ZPE OK</span>
+                          </div>
+                          <p class="truncate text-[11px] text-slate-500">Fábio Nunes · Terminal Norte</p>
+                        </div>
+                        <span class="flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-1 text-[10px] font-semibold text-emerald-400 ring-1 ring-inset ring-emerald-400/30">
+                          <i data-lucide="check-circle-2" class="h-3 w-3"></i> Liberado
+                        </span>
+                      </li>
+                      <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2">
+                        <div class="min-w-0">
+                          <p class="font-mono text-xs font-semibold text-slate-200">LXV-0091</p>
+                          <p class="truncate text-[11px] text-slate-500">Adriana Reis · Pátio Sul</p>
+                        </div>
+                        <span class="flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-1 text-[10px] font-semibold text-emerald-400 ring-1 ring-inset ring-emerald-400/30">
+                          <i data-lucide="check-circle-2" class="h-3 w-3"></i> Liberado
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SEÇÃO: PÁTIOS DE TRIAGEM -->
+          <section id="section-patios" class="tower-section space-y-4 p-4 lg:p-6">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-semibold text-slate-100">Pátios de Triagem</h2>
+              <span class="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"></span>
+                3 pátios monitorados
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <!-- Pátio Norte -->
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <p class="text-sm font-semibold text-slate-100">Pátio Norte</p>
+                    <span id="patio-norte-badge" class="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-400 ring-1 ring-inset ring-rose-500/30">Crítico</span>
+                  </div>
+                  <p id="patio-norte-pct" class="mt-3 font-mono text-2xl font-bold text-white">92%</p>
+                  <p id="patio-norte-vagas" class="text-xs text-slate-500">184 / 200 vagas ocupadas</p>
+                  <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div id="patio-norte-bar" class="h-full rounded-full bg-gradient-to-r from-rose-500 to-rose-400" style="width:92%"></div>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between text-xs text-slate-400">
+                    <span class="flex items-center gap-1"><i data-lucide="clock" class="h-3.5 w-3.5"></i> Espera média</span>
+                    <span id="patio-norte-espera" class="font-mono text-slate-200">38 min</span>
+                  </div>
+                </div>
+
+                <!-- Estado de capacidade do Pátio Norte -->
+                <div id="patio-norte-previsao" class="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-300">
+                  <div class="flex items-center justify-between font-semibold">
+                    <span class="flex items-center gap-1"><i data-lucide="alert-triangle" class="h-3.5 w-3.5 text-rose-400"></i> Capacidade:</span>
+                    <span class="font-mono text-rose-200">100% em aprox. 38 min</span>
+                  </div>
+                  <p class="mt-1 text-[11px] text-rose-400/90 font-mono">Risco: CRÍTICO · Capacidade operacional</p>
+                </div>
+              </div>
+
+              <!-- Pátio Sul -->
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <p class="text-sm font-semibold text-slate-100">Pátio Sul</p>
+                    <span class="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-400 ring-1 ring-inset ring-amber-500/30">Atenção</span>
+                  </div>
+                  <p class="mt-3 font-mono text-2xl font-bold text-white">78%</p>
+                  <p class="text-xs text-slate-500">117 / 150 vagas ocupadas</p>
+                  <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400" style="width:78%"></div>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between text-xs text-slate-400">
+                    <span class="flex items-center gap-1"><i data-lucide="clock" class="h-3.5 w-3.5"></i> Espera média</span>
+                    <span class="font-mono text-slate-200">21 min</span>
+                  </div>
+                </div>
+
+                <!-- Estado de capacidade do Pátio Sul -->
+                <div class="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-300">
+                  <div class="flex items-center justify-between font-semibold">
+                    <span class="flex items-center gap-1"><i data-lucide="clock" class="h-3.5 w-3.5 text-amber-400"></i> Capacidade:</span>
+                    <span class="font-mono text-amber-200">Estabilidade (~82% em 60m)</span>
+                  </div>
+                  <p class="mt-1 text-[11px] text-amber-400/90 font-mono">Risco: ATENÇÃO · Fluxo controlado</p>
+                </div>
+              </div>
+
+              <!-- Pátio Central -->
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <p class="text-sm font-semibold text-slate-100">Pátio Central</p>
+                    <span class="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 ring-1 ring-inset ring-emerald-400/30">Normal</span>
+                  </div>
+                  <p class="mt-3 font-mono text-2xl font-bold text-white">54%</p>
+                  <p class="text-xs text-slate-500">81 / 150 vagas ocupadas</p>
+                  <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400" style="width:54%"></div>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between text-xs text-slate-400">
+                    <span class="flex items-center gap-1"><i data-lucide="clock" class="h-3.5 w-3.5"></i> Espera média</span>
+                    <span class="font-mono text-slate-200">9 min</span>
+                  </div>
+                </div>
+
+                <!-- Estado de capacidade do Pátio Central -->
+                <div class="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
+                  <div class="flex items-center justify-between font-semibold">
+                    <span class="flex items-center gap-1"><i data-lucide="check-circle-2" class="h-3.5 w-3.5 text-emerald-400"></i> Capacidade:</span>
+                    <span class="font-mono text-emerald-200">Capacidade Ociosa</span>
+                  </div>
+                  <p class="mt-1 text-[11px] text-emerald-400/90 font-mono">+40 vagas para redistribuição</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+              <p class="mb-3 text-sm font-semibold text-slate-100">Fila de Triagem</p>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wide text-slate-500">
+                      <th class="pb-2 pr-4 font-medium">Placa</th>
+                      <th class="pb-2 pr-4 font-medium">Pátio</th>
+                      <th class="pb-2 pr-4 font-medium">Chegada</th>
+                      <th class="pb-2 pr-4 font-medium">Posição na fila</th>
+                      <th class="pb-2 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                    <tr>
+                      <td class="py-2.5 pr-4 font-mono text-xs">RTV-3321</td>
+                      <td class="py-2.5 pr-4">Pátio Norte</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">08:12</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">4º</td>
+                      <td class="py-2.5"><span class="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-400">Aguardando</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 pr-4 font-mono text-xs">PLC-8890</td>
+                      <td class="py-2.5 pr-4">Pátio Sul</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">08:24</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">1º</td>
+                      <td class="py-2.5"><span class="rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-400">Em triagem</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 pr-4 font-mono text-xs">BRC-4471</td>
+                      <td class="py-2.5 pr-4">Pátio Central</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">07:58</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">—</td>
+                      <td class="py-2.5"><span class="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">Liberado</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 pr-4 font-mono text-xs">QWE-1234</td>
+                      <td class="py-2.5 pr-4">Pátio Norte</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">08:31</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">7º</td>
+                      <td class="py-2.5"><span class="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-400">Aguardando</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SEÇÃO: TERMINAIS ZPE -->
+          <section id="section-terminais" class="tower-section space-y-4 p-4 lg:p-6">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-semibold text-slate-100">Terminais ZPE - Vila do Conde</h2>
+              <span class="flex items-center gap-1.5 text-[11px] font-medium text-blue-400">
+                <i data-lucide="anchor" class="h-3.5 w-3.5"></i> 3 berços ativos
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-semibold text-slate-100">Terminal 1</p>
+                  <i data-lucide="ship" class="h-4 w-4 text-blue-400"></i>
+                </div>
+                <p class="mt-2 text-xs text-slate-500">Navio Aurora Star atracado</p>
+                <p class="mt-3 font-mono text-xl font-bold text-white">312 <span class="text-xs font-normal text-slate-500">contêineres/dia</span></p>
+                <div class="mt-2 text-[11px] text-slate-400 flex justify-between">
+                  <span>Calado no Berço:</span>
+                  <span class="font-mono text-emerald-400 font-semibold">12.5m (Livre)</span>
+                </div>
+                <div class="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Operação normal
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-semibold text-slate-100">Terminal 2 · ZPE</p>
+                  <i data-lucide="ship" class="h-4 w-4 text-blue-400"></i>
+                </div>
+                <p class="mt-2 text-xs text-slate-500">Navio Alpha · fundeado (maré)</p>
+                <p class="mt-3 font-mono text-xl font-bold text-white">276 <span class="text-xs font-normal text-slate-500">contêineres/dia</span></p>
+                <div class="mt-2 text-[11px] text-slate-400 flex justify-between">
+                  <span>Calado Admissível:</span>
+                  <span id="terminal-2-draft-val" class="font-mono text-rose-400 font-semibold">11.3m (Exige 11.8m)</span>
+                </div>
+                <div class="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-rose-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span> Atraso na atracação (Maré baixa)
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-semibold text-slate-100">Terminal 3</p>
+                  <i data-lucide="ship" class="h-4 w-4 text-blue-400"></i>
+                </div>
+                <p class="mt-2 text-xs text-slate-500">Barcaça X · em rota normal</p>
+                <p class="mt-3 font-mono text-xl font-bold text-white">98 <span class="text-xs font-normal text-slate-500">contêineres/dia</span></p>
+                <div class="mt-2 text-[11px] text-slate-400 flex justify-between">
+                  <span>Calado Fluvial:</span>
+                  <span class="font-mono text-emerald-400 font-semibold">6.5m (Livre)</span>
+                </div>
+                <div class="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Operação normal
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+              <p class="mb-3 text-sm font-semibold text-slate-100">Agenda de Atracações</p>
+              <ul class="divide-y divide-slate-800/80">
+                <li class="flex items-center justify-between py-3">
+                  <div class="flex items-center gap-3">
+                    <i data-lucide="ship" class="h-4 w-4 text-rose-400"></i>
+                    <div>
+                      <p class="text-sm font-medium text-slate-200">Navio Alpha</p>
+                      <p class="text-xs text-slate-500">Terminal 2 · ZPE (Atrasado)</p>
+                    </div>
+                  </div>
+                  <span class="font-mono text-sm text-rose-400">16:30</span>
+                </li>
+                <li class="flex items-center justify-between py-3">
+                  <div class="flex items-center gap-3">
+                    <i data-lucide="ship" class="h-4 w-4 text-blue-400"></i>
+                    <div>
+                      <p class="text-sm font-medium text-slate-200">Aurora Star</p>
+                      <p class="text-xs text-slate-500">Terminal 1</p>
+                    </div>
+                  </div>
+                  <span class="font-mono text-sm text-slate-300">17:00</span>
+                </li>
+                <li class="flex items-center justify-between py-3">
+                  <div class="flex items-center gap-3">
+                    <i data-lucide="ship" class="h-4 w-4 text-blue-400"></i>
+                    <div>
+                      <p class="text-sm font-medium text-slate-200">Barcaça X</p>
+                      <p class="text-xs text-slate-500">Terminal 3</p>
+                    </div>
+                  </div>
+                  <span class="font-mono text-sm text-slate-300">19:45</span>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- SEÇÃO: LIBERAÇÃO ADUANEIRA (COM TERMOS OFICIAIS DA CODEC) -->
+          <section id="section-aduaneira" class="tower-section space-y-4 p-4 lg:p-6">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-semibold text-slate-100">Liberação Aduaneira ZPE (RFB)</h2>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <p class="text-xs uppercase tracking-wide text-slate-500">Área de Trânsito Aduaneiro</p>
+                <p class="mt-2 font-mono text-2xl font-bold text-white">27</p>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <p class="text-xs uppercase tracking-wide text-slate-500">DAC (Depósito Alfandegado)</p>
+                <p class="mt-2 font-mono text-2xl font-bold text-white">9</p>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <p class="text-xs uppercase tracking-wide text-slate-500">Entreposto / Drawback</p>
+                <p class="mt-2 font-mono text-2xl font-bold text-emerald-400">211</p>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+              <p class="mb-3 text-sm font-semibold text-slate-100">Processos em Andamento</p>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wide text-slate-500">
+                      <th class="pb-2 pr-4 font-medium">Contêiner / Placa</th>
+                      <th class="pb-2 pr-4 font-medium">Etapa Aduaneira</th>
+                      <th class="pb-2 pr-4 font-medium">Tempo no processo</th>
+                      <th class="pb-2 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                    <tr>
+                      <td class="py-2.5 pr-4 font-mono text-xs">CNTR-88213</td>
+                      <td class="py-2.5 pr-4">Certificação DAC</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">1h 12min</td>
+                      <td class="py-2.5"><span class="rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-400">Em análise</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 pr-4 font-mono text-xs">QWE-1234</td>
+                      <td class="py-2.5 pr-4">Trânsito Aduaneiro (ADA-ZPE)</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">6min</td>
+                      <td class="py-2.5"><span class="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">Liberado Corredor</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 pr-4 font-mono text-xs">CNTR-77410</td>
+                      <td class="py-2.5 pr-4">Inspeção física</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">38min</td>
+                      <td class="py-2.5"><span class="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-400">Em inspeção</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 pr-4 font-mono text-xs">CNTR-90021</td>
+                      <td class="py-2.5 pr-4">Pendência documental</td>
+                      <td class="py-2.5 pr-4 font-mono text-xs">2h 40min</td>
+                      <td class="py-2.5"><span class="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-400">Retido</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SEÇÃO: ALERTAS ESG -->
+          <section id="section-esg" class="tower-section space-y-4 p-4 lg:p-6">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-semibold text-slate-100">Alertas ESG</h2>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs uppercase tracking-wide text-slate-500">CO₂ evitado no mês</p>
+                  <i data-lucide="leaf" class="h-4 w-4 text-emerald-400"></i>
+                </div>
+                <p class="mt-2 font-mono text-2xl font-bold text-emerald-400">-18.4 ton</p>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs uppercase tracking-wide text-slate-500">Incidentes de segurança</p>
+                  <i data-lucide="shield-check" class="h-4 w-4 text-amber-400"></i>
+                </div>
+                <p class="mt-2 font-mono text-2xl font-bold text-white">2</p>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs uppercase tracking-wide text-slate-500">Reclamações da comunidade</p>
+                  <i data-lucide="bell" class="h-4 w-4 text-blue-400"></i>
+                </div>
+                <p class="mt-2 font-mono text-2xl font-bold text-white">1</p>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/[0.07] p-4">
+                <i data-lucide="alert-triangle" class="mt-0.5 h-4.5 w-4.5 text-amber-400"></i>
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-amber-400">Ruído acima do limite</p>
+                  <p class="mt-1 text-sm text-slate-200">Pátio Norte registrou pico de ruído às 06:40, acima do limite noturno da licença ambiental.</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 rounded-xl border border-blue-500/40 bg-blue-500/[0.07] p-4">
+                <i data-lucide="leaf" class="mt-0.5 h-4.5 w-4.5 text-blue-400"></i>
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-blue-400">Meta de emissão atingida</p>
+                  <p class="mt-1 text-sm text-slate-200">Consolidação intermodal da semana reduziu 18.4 toneladas de CO₂ frente à meta de 15 ton.</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-500/[0.07] p-4">
+                <i data-lucide="shield-check" class="mt-0.5 h-4.5 w-4.5 text-rose-400"></i>
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-rose-400">Incidente de segurança</p>
+                  <p class="mt-1 text-sm text-slate-200">Quase-colisão registrada no cruzamento do Terminal 3. Equipe de SSMA notificada.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ===================== VISÃO DO MOTORISTA ===================== -->
+        <div id="view-motorista" class="hidden relative flex-1 flex-col items-center overflow-y-auto bg-slate-100 px-3 py-4 sm:px-4 sm:py-8 min-h-full">
+          <div class="driver-phone-shell mx-auto w-full max-w-sm overflow-hidden rounded-[2rem] border-[6px] border-slate-900 bg-slate-100 shadow-2xl">
+            <div class="mx-auto mt-2 h-1.5 w-14 rounded-full bg-slate-300"></div>
+            <header class="flex items-center justify-between px-4 pb-3 pt-3">
+              <div>
+                <p class="text-base font-bold text-slate-950">Carlos Silva</p>
+                <p class="font-mono text-[11px] text-slate-500">QWE-1234 · Rota ativa</p>
+              </div>
+              <div class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-emerald-600 shadow-sm ring-1 ring-slate-200">
+                <i data-lucide="truck" class="h-4.5 w-4.5"></i>
+              </div>
+            </header>
+
+            <div id="driver-inicio" class="driver-panel space-y-3 px-4 pb-4">
+              <section class="driver-status-card rounded-2xl bg-amber-500 p-4 text-slate-950 shadow-lg shadow-amber-500/20">
+                <div class="flex items-start gap-3">
+                  <span class="mt-1 h-3 w-3 shrink-0 rounded-full bg-slate-950 ring-4 ring-slate-950/10"></span>
+                  <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] opacity-70">Agora</p>
+                    <h1 id="driver-passport-status" class="mt-1 text-xl font-extrabold leading-tight">Aguardando na ADA</h1>
+                    <p class="mt-1 text-sm font-semibold">Janela reprogramada para <span id="driver-card-janela-time" class="font-mono">14:30</span></p>
+                  </div>
+                </div>
+                <div class="mt-4 flex items-center justify-between border-t border-slate-950/15 pt-3 text-xs font-semibold">
+                  <span>Destino: Terminal 2 · ZPE</span>
+                  <span id="driver-passport-janela-status">Confirmada</span>
+                </div>
+              </section>
+
+              <section class="driver-qr-card rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-slate-200">
+                <div class="flex items-center justify-between text-left">
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-900">Liberacao aduaneira</p>
+                    <p class="text-[11px] text-slate-500">Apresente na portaria</p>
+                  </div>
+                  <i data-lucide="scan-line" class="h-5 w-5 text-emerald-600"></i>
+                </div>
+                <div class="mx-auto my-3 flex h-40 w-40 items-center justify-center rounded-xl bg-white ring-8 ring-slate-50">
+                  <i data-lucide="qr-code" class="h-36 w-36 text-slate-950" stroke-width="1.1"></i>
+                </div>
+                <p class="font-mono text-xs font-bold text-slate-900">QWE-1234 · CARLOS SILVA</p>
+                <p class="mt-1 font-mono text-[10px] text-slate-400">Token #ZF-BAR-8821</p>
+              </section>
+
+              <section id="driver-command-card" class="driver-command-card rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
+                <div class="flex items-center gap-2 text-amber-800">
+                  <i data-lucide="radio" class="h-4 w-4"></i>
+                  <p class="text-xs font-bold uppercase tracking-wide">Instrucao da Torre</p>
+                </div>
+                <p id="driver-roteamento-text" class="mt-2 text-lg font-bold leading-tight text-amber-950">Aguarde na Area de Despacho (ADA).</p>
+                <p id="driver-card-sync-text" class="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-amber-700"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Torre sincronizada</p>
+                <button class="driver-command-action mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-600">
+                  <i data-lucide="navigation" class="h-4 w-4"></i> Abrir rota PA-483
+                </button>
+              </section>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div class="rounded-xl bg-white p-3 ring-1 ring-slate-200"><p class="text-[10px] uppercase text-slate-500">Janela</p><p id="driver-passport-janela" class="mt-1 font-mono text-sm font-bold text-slate-900">14:30 – 14:50</p></div>
+                <div class="rounded-xl bg-white p-3 ring-1 ring-slate-200"><p class="text-[10px] uppercase text-slate-500">Rota</p><p id="driver-passport-rota-status" class="mt-1 text-sm font-bold text-slate-900">PA-151 / PA-483</p></div>
+              </div>
+            </div>
+
+            <div id="driver-documentos" class="driver-panel hidden space-y-3 px-4 pb-4">
+              <div class="rounded-2xl bg-white p-4 text-center ring-1 ring-slate-200">
+                <p class="text-sm font-bold text-slate-900">Documento de acesso</p>
+                <div class="my-4 flex justify-center"><i data-lucide="qr-code" class="h-48 w-48 text-slate-950" stroke-width="1"></i></div>
+                <p class="font-mono text-sm font-bold text-slate-900">QWE-1234</p>
+                <p class="mt-1 text-xs text-emerald-600"><i data-lucide="check-circle-2" class="mr-1 inline h-3.5 w-3.5"></i>Documentacao regular</p>
+              </div>
+              <div class="rounded-xl bg-white p-3 text-xs text-slate-600 ring-1 ring-slate-200"><div class="flex justify-between"><span>CNH</span><b class="text-emerald-600">Valida</b></div><div class="mt-2 flex justify-between"><span>CRLV</span><b class="text-emerald-600">Valido</b></div><div class="mt-2 flex justify-between"><span>CT-e</span><b class="text-emerald-600">Validado</b></div></div>
+            </div>
+
+            <div id="driver-historico" class="driver-panel hidden space-y-2 px-4 pb-4">
+              <h2 class="px-1 text-sm font-bold text-slate-900">Ultimas viagens</h2>
+              <div class="driver-history-row"><span><b>Terminal 2 · ZPE</b><small>Ontem · 15:42</small></span><strong>Concluida</strong></div>
+              <div class="driver-history-row"><span><b>Patio Central</b><small>22/08 · 09:10</small></span><strong>Concluida</strong></div>
+              <div class="driver-history-row"><span><b>Terminal 1</b><small>19/08 · 11:05</small></span><strong>Concluida</strong></div>
+            </div>
+
+            <div id="driver-ajuda" class="driver-panel hidden space-y-3 px-4 pb-4">
+              <h2 class="px-1 text-sm font-bold text-slate-900">Precisa de ajuda?</h2>
+              <button class="flex w-full items-center justify-between rounded-2xl bg-white p-4 text-left ring-1 ring-slate-200"><span><b class="block text-sm text-slate-900">Central Z-Flow</b><small class="text-xs text-slate-500">Atendimento operacional 24h</small></span><i data-lucide="phone" class="h-5 w-5 text-blue-600"></i></button>
+              <button class="flex w-full items-center justify-between rounded-2xl bg-rose-50 p-4 text-left ring-1 ring-rose-200"><span><b class="block text-sm text-rose-900">Emergencia</b><small class="text-xs text-rose-700">Acionar seguranca</small></span><i data-lucide="siren" class="h-5 w-5 text-rose-600"></i></button>
+            </div>
+
+            <nav class="flex border-t border-slate-200 bg-white px-1">
+              <button data-driver="inicio" class="driver-tab active relative flex flex-1 flex-col items-center gap-1 py-3 text-[10px] font-medium text-slate-400"><span class="driver-tab-bar absolute top-0 h-0.5 w-8 rounded-full bg-emerald-500 opacity-100"></span><i data-lucide="home" class="h-4.5 w-4.5"></i>Inicio</button>
+              <button data-driver="documentos" class="driver-tab relative flex flex-1 flex-col items-center gap-1 py-3 text-[10px] font-medium text-slate-400"><span class="driver-tab-bar absolute top-0 h-0.5 w-8 rounded-full bg-emerald-500 opacity-0"></span><i data-lucide="qr-code" class="h-4.5 w-4.5"></i>Documentos / QR</button>
+              <button data-driver="historico" class="driver-tab relative flex flex-1 flex-col items-center gap-1 py-3 text-[10px] font-medium text-slate-400"><span class="driver-tab-bar absolute top-0 h-0.5 w-8 rounded-full bg-emerald-500 opacity-0"></span><i data-lucide="history" class="h-4.5 w-4.5"></i>Historico</button>
+              <button data-driver="ajuda" class="driver-tab relative flex flex-1 flex-col items-center gap-1 py-3 text-[10px] font-medium text-slate-400"><span class="driver-tab-bar absolute top-0 h-0.5 w-8 rounded-full bg-emerald-500 opacity-0"></span><i data-lucide="life-buoy" class="h-4.5 w-4.5"></i>Ajuda</button>
+            </nav>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: Z-FLOW IMPACT ENGINE (ANÁLISE DE IMPACTO & DECISÃO) -->
+  <!-- ================================================================= -->
+  <div id="modal-impact-engine" class="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-6 zflow-modal-backdrop hidden">
+    <div class="zflow-modal-content w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900 p-5 md:p-6 shadow-2xl text-slate-100 flex flex-col gap-6">
+      
+      <!-- Cabeçalho do Modal -->
+      <div class="flex items-start justify-between border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 shadow-lg shadow-emerald-500/20 font-bold">
+            <i data-lucide="sparkles" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base sm:text-lg font-bold text-white tracking-tight">Z-Flow Impact Engine · Análise de Impacto</h3>
+            </div>
+            <p class="text-xs text-slate-400">Motor determinístico de apoio à decisão operacional intermodal</p>
+          </div>
+        </div>
+        <button id="modal-impact-close" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- FUNCIONALIDADE 1: EVENTO & IMPACTO OPERACIONAL -->
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <!-- Card do Evento -->
+        <div class="rounded-xl border border-rose-500/40 bg-rose-500/[0.08] p-4 lg:col-span-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-rose-400">Evento Detectado</span>
+              <span class="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">Maré Baixa</span>
+            </div>
+            <h4 class="mt-2 text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="ship" class="h-5 w-5 text-rose-400"></i> Navio Alpha
+            </h4>
+            <div class="mt-3 space-y-1.5 text-xs text-slate-300">
+              <div class="flex justify-between"><span class="text-slate-400">Localização:</span><span class="font-mono">Fundeado (Barcarena)</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Destino:</span><span class="font-semibold text-slate-200">Terminal 2 · ZPE</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Atraso Atual:</span><span class="font-mono font-bold text-rose-300">+2h (Atracação 16:30)</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Causa Raiz:</span><span>Restrição batimétrica de maré</span></div>
+            </div>
+          </div>
+          <div class="mt-4 rounded-lg bg-rose-950/50 p-2.5 text-[11px] text-rose-300/90 border border-rose-500/20">
+            <i data-lucide="alert-triangle" class="inline h-3.5 w-3.5 mr-1 text-rose-400"></i>
+            Risco de saturação em cascata no corredor PA-151 sem reprogramação.
+          </div>
+        </div>
+
+        <!-- Grade de Métricas de Impacto Operacional -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4 lg:col-span-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Impacto Atual no Corredor Terrestre</span>
+            <span class="text-[10px] text-slate-500">Cálculo operacional</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
+              <p class="text-[11px] text-slate-400 flex items-center gap-1.5"><i data-lucide="truck" class="h-3.5 w-3.5 text-rose-400"></i> Caminhões Afetados</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-white">43</p>
+              <p class="text-[10px] text-rose-400">Janelas divergentes</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
+              <p class="text-[11px] text-slate-400 flex items-center gap-1.5"><i data-lucide="clock" class="h-3.5 w-3.5 text-amber-400"></i> Janelas Afetadas</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-white">3</p>
+              <p class="text-[10px] text-amber-400">Blocos 14h30 às 16h30</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
+              <p class="text-[11px] text-slate-400 flex items-center gap-1.5"><i data-lucide="warehouse" class="h-3.5 w-3.5 text-amber-400"></i> Pátios Impactados</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-white">2</p>
+              <p class="text-[10px] text-slate-400">Pátio Norte e ADA</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
+              <p class="text-[11px] text-slate-400 flex items-center gap-1.5"><i data-lucide="pie-chart" class="h-3.5 w-3.5 text-rose-400"></i> Ocupação Prevista</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-rose-400">96%</p>
+              <p class="text-[10px] text-slate-400">Sobe de 92% para 96%</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
+              <p class="text-[11px] text-slate-400 flex items-center gap-1.5"><i data-lucide="hourglass" class="h-3.5 w-3.5 text-rose-400"></i> Espera Estimada</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-white">68 min</p>
+              <p class="text-[10px] text-rose-400">+30 min acima da média</p>
+            </div>
+            <div class="rounded-lg bg-rose-500/10 p-3 border border-rose-500/30">
+              <p class="text-[11px] text-rose-300 font-semibold flex items-center gap-1.5"><i data-lucide="shield-alert" class="h-3.5 w-3.5 text-rose-400"></i> Nível de Risco</p>
+              <p class="mt-1 font-mono text-xl font-extrabold text-rose-400">CRÍTICO</p>
+              <p class="text-[10px] text-rose-300">Ação imediata recomendada</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FUNCIONALIDADE 2: IMPACTO EM CASCATA -->
+      <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="git-commit" class="h-4 w-4 text-blue-400"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Propagação do Impacto em Cascata</span>
+          </div>
+          <span class="text-[10px] text-slate-400">Relação Causa-Efeito Intermodal</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2 items-center">
+          <!-- Step 1: Navio -->
+          <div class="cascade-node rounded-xl border border-blue-500/40 bg-slate-900/90 p-3 text-center">
+            <div class="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400 mb-1.5">
+              <i data-lucide="ship" class="h-4 w-4"></i>
+            </div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-blue-400">1. Navio</p>
+            <p class="text-xs font-bold text-white mt-0.5">Navio Alpha</p>
+            <span class="inline-block mt-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-mono font-semibold text-rose-300">Atraso +2h</span>
+          </div>
+
+          <!-- Step 2: Terminal -->
+          <div class="cascade-node rounded-xl border border-amber-500/40 bg-slate-900/90 p-3 text-center">
+            <div class="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400 mb-1.5">
+              <i data-lucide="container" class="h-4 w-4"></i>
+            </div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">2. Terminal</p>
+            <p class="text-xs font-bold text-white mt-0.5">Terminal 2 · ZPE</p>
+            <span class="inline-block mt-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-mono font-semibold text-amber-300">Capacidade -40%</span>
+          </div>
+
+          <!-- Step 3: Caminhões -->
+          <div class="cascade-node rounded-xl border border-rose-500/40 bg-slate-900/90 p-3 text-center">
+            <div class="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400 mb-1.5">
+              <i data-lucide="truck" class="h-4 w-4"></i>
+            </div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-rose-400">3. Caminhões</p>
+            <p class="text-xs font-bold text-white mt-0.5">43 Veículos</p>
+            <span class="inline-block mt-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-mono font-semibold text-rose-300">Janelas Retidas</span>
+          </div>
+
+          <!-- Step 4: Pátio -->
+          <div class="cascade-node rounded-xl border border-rose-500/40 bg-slate-900/90 p-3 text-center">
+            <div class="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400 mb-1.5">
+              <i data-lucide="warehouse" class="h-4 w-4"></i>
+            </div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-rose-400">4. Pátio</p>
+            <p class="text-xs font-bold text-white mt-0.5">Pátio Norte</p>
+            <span class="inline-block mt-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-mono font-semibold text-rose-300">92% → 96%</span>
+          </div>
+
+          <!-- Step 5: Corredor Logístico -->
+          <div class="cascade-node rounded-xl border border-rose-600/50 bg-rose-950/40 p-3 text-center">
+            <div class="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400 mb-1.5">
+              <i data-lucide="alert-octagon" class="h-4 w-4"></i>
+            </div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-rose-400">5. Corredor</p>
+            <p class="text-xs font-bold text-white mt-0.5">PA-151 / 483</p>
+            <span class="inline-block mt-1 rounded bg-rose-500/30 px-1.5 py-0.5 text-[9px] font-mono font-extrabold text-rose-200">Saturação</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FUNCIONALIDADE 3: DECISÕES & ALTERNATIVAS -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sliders" class="h-4 w-4 text-emerald-400"></i>
+            <h4 class="text-sm font-bold text-white uppercase tracking-wide">Alternativas de Decisão Operacional</h4>
+          </div>
+          <span class="text-xs text-slate-400">Selecione uma alternativa para aplicar a decisão</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5" id="decision-cards-container">
+          
+          <!-- Alternativa A: Manter Programação -->
+          <div data-decision="A" class="decision-card rounded-xl border border-slate-800 bg-slate-950/70 p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-300">Opção A</span>
+                <span class="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-400">Risco Crítico</span>
+              </div>
+              <h5 class="mt-1 text-sm font-bold text-slate-200">Manter Programação</h5>
+              <p class="text-[11px] text-slate-400 mt-1">Nenhuma alteração de fluxo nas janelas de descarga terrestres.</p>
+              
+              <div class="mt-3 space-y-1 text-xs divide-y divide-slate-800/60 font-mono">
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Fila Estimada:</span><span class="text-rose-400 font-bold">57 carretas</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Tempo de Espera:</span><span class="text-rose-400 font-bold">68 min</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Ocupação Pátio:</span><span class="text-rose-400 font-bold">96%</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Veículos Afetados:</span><span class="text-slate-200">43</span></div>
+              </div>
+            </div>
+            <button class="btn-select-decision mt-4 w-full rounded-lg border border-slate-700 bg-slate-800/80 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition-colors">
+              Simular Opção A
+            </button>
+          </div>
+
+          <!-- Alternativa B: Reprogramar Janelas -->
+          <div data-decision="B" class="decision-card rounded-xl border border-slate-800 bg-slate-950/70 p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-300">Opção B</span>
+                <span class="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-400">Risco Alto</span>
+              </div>
+              <h5 class="mt-1 text-sm font-bold text-slate-200">Reprogramar Janelas</h5>
+              <p class="text-[11px] text-slate-400 mt-1">Ajustar os horários de descarga para sincronizar com atracação às 16:30.</p>
+              
+              <div class="mt-3 space-y-1 text-xs divide-y divide-slate-800/60 font-mono">
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Fila Estimada:</span><span class="text-amber-400 font-bold">29 carretas</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Tempo de Espera:</span><span class="text-amber-400 font-bold">41 min</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Ocupação Pátio:</span><span class="text-amber-400 font-bold">82%</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Veículos Afetados:</span><span class="text-slate-200">43</span></div>
+              </div>
+            </div>
+            <button class="btn-select-decision mt-4 w-full rounded-lg border border-slate-700 bg-slate-800/80 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition-colors">
+              Simular Opção B
+            </button>
+          </div>
+
+          <!-- Alternativa C: Reprogramar + Redistribuir ADA (Recomendada) -->
+          <div data-decision="C" class="decision-card recommended selected rounded-xl border border-emerald-500/60 bg-emerald-950/20 p-4 flex flex-col justify-between relative shadow-lg shadow-emerald-500/10">
+            <div class="absolute -top-2.5 right-4 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-950 shadow">
+              ★ Recomendação Z-Flow
+            </div>
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-400">Opção C</span>
+                <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Risco Moderado</span>
+              </div>
+              <h5 class="mt-1 text-sm font-bold text-emerald-300">Reprogramar + Redistribuir ADA</h5>
+              <p class="text-[11px] text-slate-300 mt-1">Reprogramar janelas e reter preventivamente carretas na Área de Despacho (ADA).</p>
+              
+              <div class="mt-3 space-y-1 text-xs divide-y divide-emerald-900/40 font-mono">
+                <div class="flex justify-between pt-1"><span class="text-slate-400">Fila Estimada:</span><span class="text-emerald-400 font-bold">18 carretas</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-400">Tempo de Espera:</span><span class="text-emerald-400 font-bold">25 min</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-400">Ocupação Pátio:</span><span class="text-emerald-400 font-bold">71%</span></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-400">Veículos Afetados:</span><span class="text-slate-200">43</span></div>
+              </div>
+            </div>
+            <button class="btn-select-decision mt-4 w-full rounded-lg bg-emerald-500 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-colors shadow">
+              ✓ Alternativa Selecionada
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FUNCIONALIDADE 4: RECOMENDAÇÃO EXPLICÁVEL -->
+      <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4">
+        <div class="flex items-center gap-2 mb-2">
+          <i data-lucide="help-circle" class="h-4 w-4 text-emerald-400"></i>
+          <h4 class="text-xs font-bold text-white uppercase tracking-wider">Por que o Z-Flow recomenda a Opção C?</h4>
+        </div>
+        <p class="text-xs text-slate-400 mb-2">A justificativa foi gerada a partir dos dados operacionais:</p>
+        <ul id="explainable-reason-list" class="space-y-1.5 text-xs text-slate-300">
+          <li class="flex items-start gap-2">
+            <i data-lucide="check" class="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+            <span><b>43 veículos</b> possuem janelas terrestres que colidem diretamente com o período de atraso da maré.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <i data-lucide="check" class="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+            <span>O <b>Terminal 2</b> apresenta redução de 40% na capacidade de atracação até a normalização do calado.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <i data-lucide="check" class="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+            <span>O <b>Pátio Norte</b> está a 38 minutos da saturação crítica (92% → 96%).</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <i data-lucide="check" class="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+            <span>A retenção temporária na <b>Área de Despacho (ADA)</b> aproveita capacidade ociosa e evita o travamento da PA-151.</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Rodapé com Ação Principal -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <i data-lucide="info" class="h-4 w-4 text-slate-500"></i>
+          <span>Impacto operacional · A aplicação sincroniza a Torre e notifica os motoristas.</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button id="btn-modal-cancel" class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition-colors">
+            Cancelar
+          </button>
+          <button id="btn-modal-apply-decision" class="flex items-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:from-emerald-400 hover:to-teal-400 transition-all">
+            <i data-lucide="check-check" class="h-4 w-4"></i>
+            <span>Aplicar Decisão Z-Flow</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: REPLAY OPERACIONAL (FUNCIONALIDADE 7) -->
+  <!-- ================================================================= -->
+  <div id="modal-operational-replay" class="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-6 zflow-modal-backdrop hidden">
+    <div class="zflow-modal-content w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900 p-5 md:p-6 shadow-2xl text-slate-100 flex flex-col gap-6">
+      
+      <div class="flex items-start justify-between border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/20 text-blue-400 ring-1 ring-blue-500/40">
+            <i data-lucide="history" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base sm:text-lg font-bold text-white tracking-tight">Replay Operacional da Ocorrência</h3>
+              <span class="badge-simulated">Registro Operacional</span>
+            </div>
+            <p class="text-xs text-slate-400">Reconstituição cronológica do evento e avaliação de cenários de contingência</p>
+          </div>
+        </div>
+        <button id="modal-replay-close" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- LINHA DO TEMPO INTERATIVA -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Linha do Tempo dos Fatos</span>
+          <span class="text-[11px] text-blue-400 font-mono">Passo <span id="replay-step-number">5</span> de 5</span>
+        </div>
+
+        <div class="grid grid-cols-5 gap-2" id="replay-timeline-buttons">
+          <button data-step="1" class="replay-step rounded-lg border border-slate-800 bg-slate-950 p-2 text-center text-xs hover:border-blue-500/50 transition-all">
+            <p class="font-mono font-bold">10:00</p>
+            <p class="text-[10px] text-slate-400 truncate">Operação normal</p>
+          </button>
+          <button data-step="2" class="replay-step rounded-lg border border-slate-800 bg-slate-950 p-2 text-center text-xs hover:border-blue-500/50 transition-all">
+            <p class="font-mono font-bold">10:15</p>
+            <p class="text-[10px] text-slate-400 truncate">Atraso Navio</p>
+          </button>
+          <button data-step="3" class="replay-step rounded-lg border border-slate-800 bg-slate-950 p-2 text-center text-xs hover:border-blue-500/50 transition-all">
+            <p class="font-mono font-bold">10:30</p>
+            <p class="text-[10px] text-slate-400 truncate">43 Caminhões</p>
+          </button>
+          <button data-step="4" class="replay-step rounded-lg border border-slate-800 bg-slate-950 p-2 text-center text-xs hover:border-blue-500/50 transition-all">
+            <p class="font-mono font-bold">10:45</p>
+            <p class="text-[10px] text-slate-400 truncate">Pátio em 92%</p>
+          </button>
+          <button data-step="5" class="replay-step active rounded-lg border border-blue-500 bg-blue-500/10 p-2 text-center text-xs transition-all">
+            <p class="font-mono font-bold text-blue-400">11:00</p>
+            <p class="text-[10px] text-blue-300 font-semibold truncate">Risco Crítico</p>
+          </button>
+        </div>
+
+        <!-- Descrição do Passo Atual -->
+        <div id="replay-step-card" class="mt-3 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
+          <div class="flex items-center gap-2">
+            <span id="replay-step-time" class="font-mono text-xs font-bold text-blue-400">11:00 — PONTO CRÍTICO</span>
+            <span id="replay-step-badge" class="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">Risco Iminente</span>
+          </div>
+          <p id="replay-step-desc" class="mt-1 text-xs text-slate-300">
+            A convergência de 43 carretas para o Terminal 2 sem atracação eleva o Pátio Norte para 92% e gera fila na rodovia PA-151.
+          </p>
+        </div>
+      </div>
+
+      <!-- COMPARATIVO: SEM INTERVENÇÃO VS COM Z-FLOW -->
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">Comparativo de Eficiência do Cenário</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          
+          <!-- Sem Intervenção -->
+          <div class="rounded-xl border border-rose-500/40 bg-rose-950/20 p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-rose-500/20 pb-2">
+              <span class="text-xs font-bold text-rose-400 uppercase tracking-wide">Sem Intervenção (Inação)</span>
+              <span class="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">Gargalo Crítico</span>
+            </div>
+            <div class="space-y-2 text-xs font-mono">
+              <div class="flex justify-between"><span class="text-slate-400">Fila na Rodovia:</span><span class="text-rose-300 font-bold">57 veículos</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Tempo de Espera:</span><span class="text-rose-300 font-bold">68 minutos</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Ocupação Pátio Norte:</span><span class="text-rose-300 font-bold">96% (Saturado)</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Custo Demurrage:</span><span class="text-rose-300 font-bold">R$ 38.400</span></div>
+            </div>
+          </div>
+
+          <!-- Com Z-Flow -->
+          <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4 space-y-3 shadow-lg shadow-emerald-500/5">
+            <div class="flex items-center justify-between border-b border-emerald-500/20 pb-2">
+              <span class="text-xs font-bold text-emerald-400 uppercase tracking-wide">Com Z-Flow (Decisão C)</span>
+              <span class="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Operação Estável</span>
+            </div>
+            <div class="space-y-2 text-xs font-mono">
+              <div class="flex justify-between"><span class="text-slate-400">Fila na Rodovia:</span><span class="text-emerald-300 font-bold">18 veículos (-68%)</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Tempo de Espera:</span><span class="text-emerald-300 font-bold">25 minutos (-63%)</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Ocupação Pátio Norte:</span><span class="text-emerald-300 font-bold">71% (Controlado)</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Custos Evitados:</span><span class="text-emerald-300 font-bold">R$ 45.300</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Rodapé do Replay -->
+      <div class="flex items-center justify-between border-t border-slate-800 pt-4">
+        <span class="text-xs text-slate-400">Replay com base no registro da contingência</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-replay-close" class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition-colors">
+            Fechar
+          </button>
+          <button id="btn-replay-apply-action" class="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-all shadow">
+            <i data-lucide="check-check" class="h-4 w-4"></i>
+            <span>Aplicar Decisão Z-Flow</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CONTAINER DE TOASTS -->
+  <div id="zflow-toast-container"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
